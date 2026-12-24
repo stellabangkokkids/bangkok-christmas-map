@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bangkok Christmas Tree Map | Editorial Holiday Guide</title>
+
+  <!-- Google Fonts: Playfair Display (Editorial Serif), Noto Sans TC & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cream: '#FAF7F2',
+            'cream-dark': '#F2EDE4',
+            sage: '#5F7161',
+            'sage-light': '#7A8B7B',
+            gold: '#C5A059',
+            'gold-dark': '#A88642',
+            ink: '#2C302E',
+            muted: '#6E736F',
+          },
+          fontFamily: {
+            serif: ['"Playfair Display"', 'Georgia', '"Noto Sans TC"', 'serif'],
+            sans: ['Inter', '"Noto Sans TC"', 'system-ui', 'sans-serif'],
+          },
+          boxShadow: {
+            editorial: '0 12px 32px -8px rgba(44, 48, 46, 0.12), 0 4px 12px -4px rgba(44, 48, 46, 0.06)',
+            pin: '0 4px 12px rgba(44, 48, 46, 0.25)',
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Leaflet.js CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      background-color: #FAF7F2;
+      color: #2C302E;
+      overflow: hidden;
+    }
+
+    /* Leaflet custom zoom control styling */
+    .leaflet-control-zoom {
+      border: 1px solid rgba(122, 139, 123, 0.25) !important;
+      border-radius: 14px !important;
+      overflow: hidden;
+      box-shadow: 0 8px 20px rgba(44, 48, 46, 0.08) !important;
+    }
+    .leaflet-control-zoom a {
+      background-color: rgba(250, 247, 242, 0.94) !important;
+      color: #2C302E !important;
+      border-bottom: 1px solid rgba(122, 139, 123, 0.15) !important;
+      width: 36px !important;
+      height: 36px !important;
+      line-height: 36px !important;
+      font-weight: 500;
+    }
+    .leaflet-control-zoom a:hover {
+      background-color: #F2EDE4 !important;
+      color: #5F7161 !important;
+    }
+
+    /* Custom circular numbered map pins */
+    .custom-pin-wrapper {
+      background: transparent;
+      border: none;
+    }
+    .map-pin {
+      width: 34px;
+      height: 34px;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      color: #FAF7F2;
+      border: 2.5px solid #FAF7F2;
+      box-shadow: 0 4px 12px rgba(44, 48, 46, 0.25);
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+      cursor: pointer;
+      position: relative;
+    }
+    .map-pin:hover {
+      transform: scale(1.16);
+      z-index: 1000;
+    }
+    .map-pin.is-stella {
+      background-color: #5F7161;
+    }
+    .map-pin.is-curated {
+      background-color: #C5A059;
+    }
+    .map-pin.is-selected {
+      transform: scale(1.26);
+      box-shadow: 0 0 0 6px rgba(197, 160, 89, 0.28), 0 6px 18px rgba(44, 48, 46, 0.35);
+    }
+    .map-pin.is-stella.is-selected {
+      box-shadow: 0 0 0 6px rgba(95, 113, 97, 0.32), 0 6px 18px rgba(44, 48, 46, 0.35);
+    }
+    .map-pin.is-selected::after {
+      content: '';
+      position: absolute;
+      inset: -6px;
+      border-radius: 9999px;
+      border: 2px solid currentColor;
+      opacity: 0;
+      animation: pinPulse 1.8s ease-out infinite;
+    }
+    @keyframes pinPulse {
+      0% { transform: scale(0.9); opacity: 0.65; }
+      100% { transform: scale(1.55); opacity: 0; }
+    }
+
+    /* Hide Leaflet default attribution clutter nicely */
+    .leaflet-control-attribution {
+      background: rgba(250, 247, 242, 0.8) !important;
+      color: #6E736F !important;
+      font-size: 10px !important;
+      border-radius: 8px 0 0 0;
+      padding: 2px 6px !important;
+    }
+
+    /* Subtle scrollbar for sidebar */
+    .editorial-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .editorial-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .editorial-scroll::-webkit-scrollbar-thumb {
+      background: rgba(122, 139, 123, 0.3);
+      border-radius: 9999px;
+    }
+    .editorial-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(122, 139, 123, 0.5);
+    }
+
+    /* Smooth drawer & card transitions */
+    .slide-up-card {
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+    }
+    .slide-up-card.is-hidden {
+      transform: translateY(24px);
+      opacity: 0;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased flex flex-col h-screen w-screen overflow-hidden">
+
+  <!-- ===================== HEADER & FILTER BAR ===================== -->
+  <header class="z-30 bg-cream/95 backdrop-blur-md border-b border-sage/15 px-4 sm:px-6 py-3 flex-shrink-0">
+    <div class="max-w-full mx-auto flex flex-col gap-3">
+      <!-- Top Row: Brand, Title & Action Buttons -->
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <!-- Minimalist Pine Tree Emblem -->
+          <div class="w-9 h-9 rounded-full bg-sage text-cream flex items-center justify-center flex-shrink-0 shadow-sm">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2L6.5 10h3.5L5 17h14l-5-7h3.5L12 2z" />
+              <path d="M12 17v5" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] sm:text-[11px] uppercase tracking-[0.2em] text-gold font-semibold">Stella Bangkok Kids</span>
+              <span class="hidden sm:inline-block w-1 h-1 rounded-full bg-gold/60"></span>
+              <span class="hidden sm:inline-block text-[10px] uppercase tracking-[0.16em] text-muted">Editorial Holiday Guide</span>
+            </div>
+            <h1 class="font-serif text-lg sm:text-xl font-semibold text-ink truncate leading-tight">
+              Bangkok Christmas Map <span class="hidden md:inline font-normal text-sage-light text-base italic">| 16 Festive Spots</span>
+            </h1>
+          </div>
+        </div>
+
+        <!-- Right Controls: Fit All & Toggle List -->
+        <div class="flex items-center gap-2 flex-shrink-0">
+          <button
+            id="btnFitAll"
+            type="button"
+            title="View all 16 locations"
+            class="px-3 py-2 rounded-full text-xs font-medium bg-cream-dark hover:bg-sage/15 text-ink border border-sage/20 transition flex items-center gap-1.5"
+          >
+            <svg class="w-3.5 h-3.5 text-sage" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+            </svg>
+            <span class="hidden sm:inline">Fit All</span>
+          </button>
+          <button
+            id="btnToggleSidebar"
+            type="button"
+            class="px-3.5 py-2 rounded-full text-xs font-medium bg-sage hover:bg-sage-light text-cream transition flex items-center gap-1.5 shadow-sm"
+          >
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="8" y1="6" x2="21" y2="6" />
+              <line x1="8" y1="12" x2="21" y2="12" />
+              <line x1="8" y1="18" x2="21" y2="18" />
+              <line x1="3" y1="6" x2="3.01" y2="6" />
+              <line x1="3" y1="12" x2="3.01" y2="12" />
+              <line x1="3" y1="18" x2="3.01" y2="18" />
+            </svg>
+            <span>Locations</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom Row: Filter Pills & Search -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2 overflow-x-auto pb-0.5 sm:pb-0 no-scrollbar" id="filterPills">
+          <button data-filter="all" class="filter-btn px-3.5 py-1.5 rounded-full text-xs font-medium transition whitespace-nowrap bg-ink text-cream shadow-sm">
+            All (16)
+          </button>
+          <button data-filter="Visited by me" class="filter-btn px-3.5 py-1.5 rounded-full text-xs font-medium transition whitespace-nowrap bg-cream-dark text-ink border border-sage/20 hover:border-sage flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-sage"></span>
+            Visited by me
+          </button>
+          <button data-filter="Official photo" class="filter-btn px-3.5 py-1.5 rounded-full text-xs font-medium transition whitespace-nowrap bg-cream-dark text-ink border border-gold/30 hover:border-gold flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-gold"></span>
+            Official photo
+          </button>
+        </div>
+
+        <div class="relative w-full sm:w-64 md:w-72">
+          <svg class="w-3.5 h-3.5 text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="Search places or Christmas themes..."
+            class="w-full pl-8 pr-8 py-1.5 rounded-full text-xs bg-white/80 border border-sage/20 focus:border-sage focus:outline-none focus:ring-2 focus:ring-sage/15 text-ink placeholder:text-muted/80"
+          />
+          <button id="btnClearSearch" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-ink text-sm leading-none">
+            &times;
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================== MAIN WORKSPACE ===================== -->
+  <div class="relative flex-1 flex overflow-hidden">
+
+    <!-- LEFT / DRAWER: Scrollable Location List Sidebar -->
+    <aside
+      id="sidebar"
+      class="absolute md:relative inset-y-0 left-0 z-20 w-full sm:w-80 lg:w-96 bg-cream border-r border-sage/15 flex flex-col transform -translate-x-full md:translate-x-0 transition-transform duration-300 ease-out shadow-editorial md:shadow-none"
+    >
+      <div class="px-4 py-3 border-b border-sage/15 flex items-center justify-between bg-cream-dark/50">
+        <span class="text-xs font-medium text-muted">
+          Showing <strong id="visibleCount" class="text-ink font-semibold">16</strong> festive spots
+        </span>
+        <button id="btnCloseSidebarMobile" type="button" class="md:hidden text-xs text-sage font-medium px-2 py-1 rounded-full hover:bg-sage/10">
+          Close
+        </button>
+      </div>
+
+      <div id="locationList" class="flex-1 overflow-y-auto editorial-scroll p-3 space-y-2.5">
+        <!-- Populated dynamically by JS -->
+      </div>
+    </aside>
+
+    <!-- MAP CONTAINER -->
+    <main class="relative flex-1 h-full w-full bg-cream-dark">
+      <div id="map" class="h-full w-full z-10"></div>
+
+      <!-- Subtle Legend Pill on Map -->
+      <div class="hidden sm:flex items-center gap-3 absolute bottom-5 left-4 z-10 bg-cream/92 backdrop-blur-md border border-sage/20 px-3.5 py-2 rounded-full shadow-sm text-[11px] text-ink pointer-events-none">
+        <span class="flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-sage"></span>
+          Visited by me
+        </span>
+        <span class="text-sage/30">|</span>
+        <span class="flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-gold"></span>
+          Official photo
+        </span>
+      </div>
+
+      <!-- SELECTED LOCATION DETAIL CARD (Floating desktop card / mobile bottom sheet) -->
+      <div
+        id="detailCard"
+        class="slide-up-card is-hidden absolute bottom-3 left-3 right-3 sm:left-auto sm:right-5 sm:bottom-5 sm:w-[370px] z-20 bg-cream rounded-2xl shadow-editorial border border-sage/20 overflow-hidden"
+      >
+        <!-- Photo Area -->
+        <div id="cardPhotoContainer" class="relative h-44 sm:h-48 w-full bg-cream-dark overflow-hidden">
+          <!-- Populated dynamically: real image if photoUrl exists, else refined editorial placeholder -->
+        </div>
+
+        <!-- Close Button -->
+        <button
+          id="btnCloseCard"
+          type="button"
+          aria-label="Close details"
+          class="absolute top-3 right-3 w-8 h-8 rounded-full bg-ink/55 hover:bg-ink/75 text-cream backdrop-blur-sm flex items-center justify-center transition"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+
+        <!-- Number Badge -->
+        <div id="cardNumberBadge" class="absolute top-3 left-3 w-8 h-8 rounded-full text-cream font-semibold text-xs flex items-center justify-center border-2 border-cream shadow-md">
+          1
+        </div>
+
+        <!-- Content Body -->
+        <div class="p-4 sm:p-5">
+          <div class="flex items-start justify-between gap-2 mb-1.5">
+            <h2 id="cardName" class="font-serif text-xl font-semibold text-ink leading-snug"></h2>
+            <span id="cardTag" class="px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap flex-shrink-0"></span>
+          </div>
+
+          <p id="cardTheme" class="text-sm text-sage font-medium mb-3"></p>
+
+          <!-- End Date Row: ONLY shown if endDate is non-empty -->
+          <div id="cardEndDateRow" class="hidden items-center gap-2 text-xs text-muted bg-cream-dark/80 border border-sage/15 rounded-xl px-3 py-2 mb-3.5">
+            <svg class="w-3.5 h-3.5 text-gold flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+              <line x1="16" y1="2" x2="16" y2="6" />
+              <line x1="8" y1="2" x2="8" y2="6" />
+              <line x1="3" y1="10" x2="21" y2="10" />
+            </svg>
+            <span>Event date: <strong id="cardEndDate" class="text-ink font-medium"></strong></span>
+          </div>
+
+          <!-- Open in Google Maps Button -->
+          <a
+            id="cardMapsLink"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="w-full py-2.5 px-4 rounded-xl bg-sage hover:bg-sage-light text-cream font-medium text-sm flex items-center justify-center gap-2 transition shadow-sm"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+              <circle cx="12" cy="10" r="3" />
+            </svg>
+            <span>Open in Google Maps</span>
+          </a>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ===================== APPLICATION SCRIPT ===================== -->
+  <script>
+    /**
+     * =========================================================================
+     * BANGKOK CHRISTMAS LOCATIONS (LOCATIONS)
+     * -------------------------------------------------------------------------
+     * Edit any entry below to add photos or confirmed event end dates:
+     * - name: Location name
+     * - theme: Christmas theme / highlight
+     * - lat / lng: Latitude and longitude coordinates
+     * - tag: "Visited by me" (sage green) or "Official photo" (muted gold)
+     * - endDate: Confirmed end date (e.g., "Ends Dec 31"); leave "" to hide
+     * - photoUrl: Direct image URL or local file path; leave "" for placeholder
+     * - mapsUrl: Google Maps navigation link
+     * =========================================================================
+     */
+    const LOCATIONS = [
+      {
+        id: 1,
+        name: "centralwOrld",
+        theme: "Disney × Pixar Christmas",
+        lat: 13.7466,
+        lng: 100.5393,
+        tag: "Visited by me",
+        endDate: "Ends Jan 3, 2027",
+        photoUrl: "",
+        mapsUrl: "https://www.google.com/maps/search/?api=1&query=centralwOrld+Bangkok",
+      },
+      {
+        id: 2,
+        name: "ICONSIAM",
+        theme: 'Thai-inspired "The Blessing Tree"',
+        lat: 13.7267,
+        lng: 100.5101,
+        tag: "Visited by me",
+        endDate: "Ends Dec 25, 2026",
+        photoUrl: "",
+        mapsUrl: "https://www.google.com/maps/search/?api=1&query=ICONSIAM+Bangkok",
+      },
+      {
+        id: 3,
+        name: "Siam Paragon",
+        theme: "Dior Christmas Tree",
+        lat: 13.7462,
+        lng: 100.5347,
+        tag: "Visited by me",
+        endDate: "Ends Jan 10, 2027",
+        photoUrl: "",
+        mapsUrl: "https://www.google.com/maps/search/?api=1&query=Siam+Paragon+Bangkok",
+      },
+      {
+        id: 4,
+        name: "Central Embassy",
+        theme: "Sesame Street",
+        lat: 13.7438,
+        lng: 100.5467,
+        tag: "Visited by me",
+        endDate: "Ends Jan 10, 2027",
+        photoUrl: "",
+        mapsUrl: "https://www.google.com/maps/search/?api=1&query=Central+Embassy+Bangkok",
+      },
+      {
+        id: 5,
+        name: "Emporium & EmQuartier",
+        theme: "Jeweled Teddy Bears",
+        lat: 13.7308,
+        lng: 100.5698,
+        tag: "Visited by me",
+        endDate: "Ends Jan 3, 2027",
+        photoUrl: "",
+        mapsUrl: "https://www.google.com/maps/search/?api=1&query=EmQuartier+Bangkok",
+      },
+      {
+        id: 6,
+        name: "EMSPHERE (EM District)",
+        theme: "Giant Food Fantasy World",
+        lat: 13.7324,
+        lng: 100.5665,
+        tag: "Official photo",
+        endDate: "Ends Jan 3, 2027",
+        photoUrl: "",
+        mapsUrl: "https://www.google.com/maps/search/?api=1&query=EMSPHERE+Bangkok",
+      },
+      {
+        id: 7,
+        name: "One Bangkok",
+        theme: "Dream Christmas Train",
+        lat: 13.7277,
+        lng: 100.5471,
+        tag: "Visited by me",
+        endDate: "Ends Jan 4, 2027",
+        photoUrl: "",
+        mapsUrl: "https://www.google.com/maps/search/?api=1&query=One+Bangkok",
+      },
+      {
+        id: 8,
+        name: "Central Park (Dusit Central Park)",
+        theme: "Alice in Wonderland",
+        lat: 13.7289,
+        lng: 100.5364,
+        tag: "Visited by me",
+        endDate: "Ends Jan 3, 2027",
+        photoUrl: "",
+        mapsUrl: "https://www.google.com/maps/search/?api=1&query=Dusit+Central+Park+Bangkok",
+      },
+      {
+        id: 9,
+        name: "Gaysorn Village",
+        theme: "Vintage Glamorous Circus",
+        lat: 13.7451,
+        lng: 100.5407,
+        tag: "Official photo",
+        endDate: "Ends Jan 3, 2027",
+        photoUrl: "",
+        mapsUrl: "https://www.google.com/maps/search/?api=1&query=Gaysorn+Village+Bangkok",
+      },
+      {
+        id: 10,
+        name: "Terminal 21 Asok",
+        theme: "Jolly Bears",
+        lat: 13.7379,
+        lng: 100.5604,
+        tag: "Official photo",
+        endDate: "Ends Jan 4, 2027",
+        photoUrl: "",
+        mapsUrl: "https://www.google.com/maps/search/?api=1&query=Terminal+21+Asok+Bangkok",
+      },
+      {
+        id: 11,
+        name: "Samyan Mitrtown",
+        theme: "Advent Calendar & Wishing Stars",
+        lat: 13.7336,
+        lng: 100.5284,
+        tag: "Visited by me",
+        endDate: "Ends Jan 8, 2027",
+        photoUrl: "",
+        mapsUrl: "https://www.google.com/maps/search/?api=1&query=Samyan+Mitrtown+Bangkok",
+      },
+      {
+        id: 12,
+        name: "True Digital Park",
+        theme: "Rocking Music Christmas Tree",
+        lat: 13.6860,
+        lng: 100.6114,
+        tag: "Visited by me",
+        endDate: "Ends Jan 5, 2027",
+        photoUrl: "",
+        mapsUrl: "https://www.google.com/maps/search/?api=1&query=True+Digital+Park+Bangkok",
+      },
+      {
+        id: 13,
+        name: "King Power Mahanakhon (Mahanakhon CUBE)",
+        theme: "Festive Installation",
+        lat: 13.7235,
+        lng: 100.5283,
+        tag: "Visited by me",
+        endDate: "Ends Dec 31, 2026",
+        photoUrl: "",
+        mapsUrl: "https://www.google.com/maps/search/?api=1&query=King+Power+Mahanakhon+Bangkok",
+      },
+      {
+        id: 14,
+        name: "MBK Center",
+        theme: "Christmas Celebration",
+        lat: 13.7445,
+        lng: 100.5298,
+        tag: "Visited by me",
+        endDate: "Ends Jan 3, 2027",
+        photoUrl: "",
+        mapsUrl: "https://www.google.com/maps/search/?api=1&query=MBK+Center+Bangkok",
+      },
+      {
+        id: 15,
+        name: "Chocolate Ville",
+        theme: "European Christmas Village",
+        lat: 13.8105,
+        lng: 100.6639,
+        tag: "Official photo",
+        endDate: "Ends Jan 10, 2027",
+        photoUrl: "",
+        mapsUrl: "https://www.google.com/maps/search/?api=1&query=Chocolate+Ville+Bangkok",
+      },
+      {
+        id: 16,
+        name: "Central Village Outlet",
+        theme: "Winter Snow Village & Giant Snowman",
+        lat: 13.6584,
+        lng: 100.7418,
+        tag: "Official photo",
+        endDate: "Ends Jan 10, 2027",
+        photoUrl: "",
+        mapsUrl: "https://www.google.com/maps/search/?api=1&query=Central+Village+Bangkok",
+      },
+    ];
+
+    // App State
+    let map;
+    const markersById = new Map();
+    let currentFilter = "all";
+    let currentSearch = "";
+    let selectedId = null;
+
+    // DOM Elements
+    const sidebar = document.getElementById("sidebar");
+    const locationListEl = document.getElementById("locationList");
+    const visibleCountEl = document.getElementById("visibleCount");
+    const detailCard = document.getElementById("detailCard");
+    const searchInput = document.getElementById("searchInput");
+    const btnClearSearch = document.getElementById("btnClearSearch");
+
+    // Initialize Leaflet Map
+    function initMap() {
+      map = L.map("map", {
+        center: [13.746, 100.535],
+        zoom: 12,
+        zoomControl: false,
+      });
+
+      // Add Zoom Control to bottom-right on desktop / top-right on mobile
+      L.control.zoom({ position: "topleft" }).addTo(map);
+
+      // Clean Editorial Light Basemap (CartoDB Positron)
+      L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+        attribution: '&copy; OpenStreetMap &copy; CARTO',
+        subdomains: "abcd",
+        maxZoom: 19,
+      }).addTo(map);
+
+      // Create Markers for all locations
+      LOCATIONS.forEach((loc) => {
+        const icon = createPinIcon(loc, false);
+        const marker = L.marker([loc.lat, loc.lng], { icon }).addTo(map);
+        marker.on("click", () => selectLocation(loc.id, true));
+        markersById.set(loc.id, marker);
+      });
+
+      // Close card when clicking empty map area
+      map.on("click", () => {
+        clearSelection();
+      });
+    }
+
+    function createPinIcon(loc, isSelected) {
+      const isStella = loc.tag === "Visited by me";
+      const cls = [
+        "map-pin",
+        isStella ? "is-stella" : "is-curated",
+        isSelected ? "is-selected" : "",
+      ].join(" ");
+      return L.divIcon({
+        className: "custom-pin-wrapper",
+        html: `<div class="${cls}">${loc.id}</div>`,
+        iconSize: [34, 34],
+        iconAnchor: [17, 17],
+      });
+    }
+
+    function getFilteredLocations() {
+      const q = currentSearch.trim().toLowerCase();
+      return LOCATIONS.filter((loc) => {
+        const matchesFilter = currentFilter === "all" || loc.tag === currentFilter;
+        const matchesSearch =
+          !q ||
+          loc.name.toLowerCase().includes(q) ||
+          loc.theme.toLowerCase().includes(q) ||
+          String(loc.id) === q;
+        return matchesFilter && matchesSearch;
+      });
+    }
+
+    function renderSidebar() {
+      const filtered = getFilteredLocations();
+      visibleCountEl.textContent = filtered.length;
+
+      // Update marker visibility on map
+      const visibleIds = new Set(filtered.map((l) => l.id));
+      LOCATIONS.forEach((loc) => {
+        const marker = markersById.get(loc.id);
+        if (!marker) return;
+        if (visibleIds.has(loc.id)) {
+          if (!map.hasLayer(marker)) marker.addTo(map);
+        } else {
+          if (map.hasLayer(marker)) map.removeLayer(marker);
+        }
+      });
+
+      if (filtered.length === 0) {
+        locationListEl.innerHTML = `
+          <div class="text-center py-10 px-4 text-muted text-xs">
+            No locations found for "${escapeHtml(currentSearch)}". Try another keyword.
+          </div>
+        `;
+        return;
+      }
+
+      locationListEl.innerHTML = filtered
+        .map((loc) => {
+          const isStella = loc.tag === "Visited by me";
+          const isActive = loc.id === selectedId;
+          return `
+            <button
+              type="button"
+              data-id="${loc.id}"
+              class="location-item w-full text-left p-3 rounded-2xl border transition flex items-start gap-3 ${
+                isActive
+                  ? "bg-white border-sage shadow-sm ring-1 ring-sage/20"
+                  : "bg-white/60 border-sage/10 hover:bg-white hover:border-sage/30"
+              }"
+            >
+              <div class="w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center text-xs font-semibold text-cream mt-0.5 ${
+                isStella ? "bg-sage" : "bg-gold"
+              }">
+                ${loc.id}
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="font-serif text-[15px] font-semibold text-ink truncate">${escapeHtml(loc.name)}</h3>
+                </div>
+                <p class="text-xs text-muted truncate mt-0.5">${escapeHtml(loc.theme)}</p>
+                <div class="flex items-center gap-2 mt-2">
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium ${
+                    isStella
+                      ? "bg-sage/12 text-sage"
+                      : "bg-gold/15 text-gold-dark"
+                  }">
+                    ${escapeHtml(loc.tag)}
+                  </span>
+                  ${
+                    loc.endDate
+                      ? `<span class="text-[10px] text-muted">${escapeHtml(loc.endDate)}</span>`
+                      : ""
+                  }
+                </div>
+              </div>
+            </button>
+          `;
+        })
+        .join("");
+
+      // Attach click handlers
+      locationListEl.querySelectorAll(".location-item").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = Number(btn.dataset.id);
+          selectLocation(id, true);
+          // On mobile, close drawer so the user sees the map & card
+          if (window.innerWidth < 768) {
+            sidebar.classList.add("-translate-x-full");
+          }
+        });
+      });
+    }
+
+    function selectLocation(id, panTo = false) {
+      const loc = LOCATIONS.find((l) => l.id === id);
+      if (!loc) return;
+
+      // Reset previously selected marker
+      if (selectedId !== null && markersById.has(selectedId)) {
+        const prevLoc = LOCATIONS.find((l) => l.id === selectedId);
+        if (prevLoc) markersById.get(selectedId).setIcon(createPinIcon(prevLoc, false));
+      }
+
+      selectedId = id;
+      const marker = markersById.get(id);
+      if (marker) {
+        marker.setIcon(createPinIcon(loc, true));
+        marker.setZIndexOffset(500);
+      }
+
+      if (panTo) {
+        const targetZoom = Math.max(map.getZoom(), 14);
+        map.flyTo([loc.lat, loc.lng], targetZoom, { duration: 0.7 });
+      }
+
+      renderDetailCard(loc);
+      renderSidebar();
+    }
+
+    function clearSelection() {
+      if (selectedId !== null && markersById.has(selectedId)) {
+        const prevLoc = LOCATIONS.find((l) => l.id === selectedId);
+        if (prevLoc) {
+          markersById.get(selectedId).setIcon(createPinIcon(prevLoc, false));
+          markersById.get(selectedId).setZIndexOffset(0);
+        }
+      }
+      selectedId = null;
+      detailCard.classList.add("is-hidden");
+      renderSidebar();
+    }
+
+    function renderDetailCard(loc) {
+      const isStella = loc.tag === "Visited by me";
+
+      // Photo container
+      const photoContainer = document.getElementById("cardPhotoContainer");
+      if (loc.photoUrl && loc.photoUrl.trim() !== "") {
+        photoContainer.innerHTML = `
+          <img
+            src="${escapeHtml(loc.photoUrl)}"
+            alt="${escapeHtml(loc.name)} Christmas decorations"
+            class="w-full h-full object-cover"
+            onerror="this.parentElement.innerHTML = getPlaceholderHtml('${escapeHtml(loc.name)}')"
+          />
+        `;
+      } else {
+        photoContainer.innerHTML = getPlaceholderHtml(loc.name);
+      }
+
+      // Badge number
+      const badge = document.getElementById("cardNumberBadge");
+      badge.textContent = loc.id;
+      badge.className = `absolute top-3 left-3 w-8 h-8 rounded-full text-cream font-semibold text-xs flex items-center justify-center border-2 border-cream shadow-md ${
+        isStella ? "bg-sage" : "bg-gold"
+      }`;
+
+      // Name & Theme
+      document.getElementById("cardName").textContent = loc.name;
+      document.getElementById("cardTheme").textContent = loc.theme;
+
+      // Tag pill
+      const tagEl = document.getElementById("cardTag");
+      tagEl.textContent = loc.tag;
+      tagEl.className = `px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap flex-shrink-0 ${
+        isStella
+          ? "bg-sage/15 text-sage"
+          : "bg-gold/18 text-gold-dark"
+      }`;
+
+      // End Date (ONLY render when confirmed / non-empty)
+      const endDateRow = document.getElementById("cardEndDateRow");
+      const endDateEl = document.getElementById("cardEndDate");
+      if (loc.endDate && loc.endDate.trim() !== "") {
+        endDateEl.textContent = loc.endDate;
+        endDateRow.classList.remove("hidden");
+        endDateRow.classList.add("flex");
+      } else {
+        endDateRow.classList.add("hidden");
+        endDateRow.classList.remove("flex");
+      }
+
+      // Maps Link
+      document.getElementById("cardMapsLink").href = loc.mapsUrl;
+
+      // Show card
+      detailCard.classList.remove("is-hidden");
+    }
+
+    function getPlaceholderHtml(name) {
+      return `
+        <div class="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-cream-dark via-cream to-[#E7E3D8] text-sage/75 p-4 text-center">
+          <div class="w-12 h-12 rounded-full bg-white/75 border border-sage/20 flex items-center justify-center mb-2 shadow-sm">
+            <svg class="w-6 h-6 text-gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2L6.5 10h3.5L5 17h14l-5-7h3.5L12 2z" />
+              <path d="M12 17v5" />
+            </svg>
+          </div>
+          <span class="text-xs font-medium text-ink/80 tracking-wide">Christmas Photo Placeholder</span>
+          <span class="text-[10px] text-muted mt-0.5">Add photoUrl in LOCATIONS to display your photo</span>
+        </div>
+      `;
+    }
+
+    function fitAllPins() {
+      const filtered = getFilteredLocations();
+      if (filtered.length === 0) return;
+      const bounds = L.latLngBounds(filtered.map((l) => [l.lat, l.lng]));
+      map.fitBounds(bounds, { padding: [56, 56], maxZoom: 14 });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    // Event Listeners
+    function bindEvents() {
+      // Filter pills
+      document.querySelectorAll(".filter-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          currentFilter = btn.dataset.filter;
+          document.querySelectorAll(".filter-btn").forEach((b) => {
+            if (b.dataset.filter === currentFilter) {
+              b.className = "filter-btn px-3.5 py-1.5 rounded-full text-xs font-medium transition whitespace-nowrap bg-ink text-cream shadow-sm flex items-center gap-1.5";
+            } else {
+              const borderClass = b.dataset.filter === "Official photo" ? "border-gold/30 hover:border-gold" : "border-sage/20 hover:border-sage";
+              b.className = `filter-btn px-3.5 py-1.5 rounded-full text-xs font-medium transition whitespace-nowrap bg-cream-dark text-ink border ${borderClass} flex items-center gap-1.5`;
+            }
+          });
+          renderSidebar();
+        });
+      });
+
+      // Search input
+      searchInput.addEventListener("input", (e) => {
+        currentSearch = e.target.value;
+        btnClearSearch.classList.toggle("hidden", !currentSearch);
+        renderSidebar();
+      });
+
+      btnClearSearch.addEventListener("click", () => {
+        searchInput.value = "";
+        currentSearch = "";
+        btnClearSearch.classList.add("hidden");
+        renderSidebar();
+      });
+
+      // Fit All button
+      document.getElementById("btnFitAll").addEventListener("click", fitAllPins);
+
+      // Sidebar toggle (responsive)
+      document.getElementById("btnToggleSidebar").addEventListener("click", () => {
+        if (window.innerWidth < 768) {
+          sidebar.classList.toggle("-translate-x-full");
+        } else {
+          sidebar.classList.toggle("hidden");
+          setTimeout(() => map.invalidateSize(), 200);
+        }
+      });
+
+      document.getElementById("btnCloseSidebarMobile").addEventListener("click", () => {
+        sidebar.classList.add("-translate-x-full");
+      });
+
+      // Close detail card
+      document.getElementById("btnCloseCard").addEventListener("click", clearSelection);
+    }
+
+    // Boot
+    window.addEventListener("load", () => {
+      initMap();
+      bindEvents();
+      renderSidebar();
+    });
+  </script>
+</body>
+</html>
